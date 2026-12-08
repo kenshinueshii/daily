@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Growth Routine</title>
+<meta name="claude:search" content="A daily routine checklist laid out like a page of lined notebook paper. Steps run from morning to night and can be ticked off one by one, with a progress bar and a reset for a new day. Ranked priorities are marked, and a short rule says what to drop first on a busy day. Also known as a daily schedule, habit checklist or routine planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, calm and personal
+   IDEA the handwritten "Daily Growth" notebook page, now as a list you tick off
+   PICTURE the checklist itself on lined paper with a red margin line
+   COLOUR paper white, ballpoint blue-black ink, faint blue rules, margin red accent
+   TYPE Kalam for headings (handwriting), Nunito for steps
+   LAYOUT one column of steps under a modest title, progress bar sticky on top */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121826);--ink:light-dark(#1d2a44,#e6ebf5);--soft:light-dark(#5b6a86,#9aa8c2);--rule:light-dark(#dbe5f4,#222c42);--red:light-dark(#d9443f,#ff7a72);--chip:light-dark(#fdecea,#3a2326);--done:light-dark(#9aa6bb,#5d6a84);--panel:light-dark(#f4f7fc,#182033)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;background-image:repeating-linear-gradient(to bottom,transparent 0 35px,var(--rule) 35px 36px)}
+h1,h2{font-family:Kalam,"Comic Sans MS",cursive;font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:760px;margin:0 auto;padding:28px max(16px,4vw) 48px;position:relative}
+.wrap::before{content:"";position:absolute;top:0;bottom:0;left:max(6px,calc(4vw - 10px));width:2px;background:var(--red);opacity:.55}
+header{padding-left:18px}
+h1{font-size:clamp(36px,7vw,50px);text-wrap:balance}
+header p{margin:6px 0 0;color:var(--soft)}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);margin:18px 0 6px;padding:10px 0 10px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--rule)}
+.meter{flex:1 1 160px;height:12px;border-radius:6px;background:var(--panel);overflow:hidden;border:1px solid var(--rule)}
+.meter i{display:block;height:100%;width:0;background:var(--red);transition:width .35s ease}
+.count{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.reset{font:600 15px Nunito,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+.reset:focus-visible,.step:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+</style>
+<div class="wrap">
+<header>
+<h1>Daily Growth</h1>
+<p id="today">Follow top to bottom. Tap a step when it is done.</p>
+</header>
+<div class="bar">
+<div class="meter" aria-hidden="true"><i id="fill"></i></div>
+<span class="count" id="count">0 of 0</span>
+<button class="reset" id="reset" type="button">New day</button>
+</div>
+
+<style>
+section{margin-top:26px}
+h2{font-size:30px;padding-left:18px;margin-bottom:6px}
+ol{list-style:none;margin:0;padding:0}
+.step{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:start;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:10px 8px 10px 10px;color:inherit;font:inherit;cursor:pointer;min-height:44px}
+.step:hover{background:var(--panel)}
+.box{width:26px;height:26px;border:2px solid var(--ink);border-radius:6px;margin-top:1px;display:grid;place-items:center}
+.box svg{width:18px;height:18px;opacity:0;transition:opacity .2s}
+.t{font-weight:800}
+.n{display:block;color:var(--soft);font-size:15px;margin-top:2px}
+.rk{font:800 13px Nunito,sans-serif;color:var(--red);background:var(--chip);border-radius:999px;padding:3px 9px;white-space:nowrap;margin-top:2px}
+.on .box{border-color:var(--done)}
+.on .box svg{opacity:1}
+.on .t{color:var(--done);text-decoration:line-through;text-decoration-thickness:2px}
+.on .n{color:var(--done)}
+</style>
+<div id="list"></div>
+
+<style>
+.rules{margin-top:34px;padding:18px 18px 16px;background:var(--panel);border:1px solid var(--rule);border-radius:14px}
+.rules h2{padding:0;font-size:26px;margin-bottom:8px}
+.rules ol{list-style:decimal;padding-left:22px}
+.rules li{margin:4px 0}
+.rules p{margin:8px 0 0}
+</style>
+<div class="rules">
+<h2>Short on time?</h2>
+<p>Drop steps from the bottom of your ranking first:</p>
+<ol>
+<li>Family / Friends message (rank 6)</li>
+<li>Job (rank 5)</li>
+<li>YouTube / Videos (rank 4)</li>
+</ol>
+<p>Keep Chinese (1), Calisthenics (2) and Girlfriend time (3). On a busy day, shorten the Chinese sessions instead of skipping them.</p>
+<p>The percentages are shares of whatever time you give that activity today. Example: 100 minutes of Chinese means 20 characters, 60 reading (split 30 + 30), 20 listening.</p>
+</div>
+</div>
+
+<script>
+{
+const S=[
+ ["Morning",[
+  ["wake","Wake up, drink water, take creatine","Morning supplement"],
+  ["teeth1","Brush teeth",""],
+  ["bfast","Breakfast: prepare, eat, wash dishes",""],
+  ["zh1","Chinese: Characters","20% of today's Chinese time. Fresh brain first.",1],
+  ["zh2","Chinese: Reading, part 1","30% of today's Chinese time",1]
+ ]],
+ ["Midday",[
+  ["train","Calisthenics: Training or Research","Pick one today: train in the park, or research technique and plans",2],
+  ["shop","Supermarket","Chinese listening (20%) with headphones while you walk",1],
+  ["shower","Shower",""],
+  ["lunch","Lunch: prepare, cook, eat, wash dishes",""]
+ ]],
+ ["Afternoon",[
+  ["zh3","Chinese: Reading, part 2","The other 30%. Reading is now done.",1],
+  ["yt1","YouTube: Planning","50% of today's YouTube time",4],
+  ["yt2","YouTube: Doing","50%: film, edit or upload",4],
+  ["job1","Job: Look for jobs","50% of today's job time",5],
+  ["job2","Job: Look up jobs","50% of today's job time",5],
+  ["fam","Family / Friends","Think about someone or write them a message",6]
+ ]],
+ ["Evening",[
+  ["clean","Clean apartment","Done before dinner so the evening stays free"],
+  ["dinner","Dinner: prepare, cook, eat, wash dishes",""],
+  ["omega","Take Omega 3","Evening supplement, with dinner"],
+  ["gf","Girlfriend: spend time together","",3],
+  ["chill","Chill: YouTube, anime",""],
+  ["teeth2","Brush teeth",""],
+  ["sleep","Sleep",""]
+ ]]
+];
+const tick='<svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ids=S.flatMap(s=>s[1].map(x=>x[0]));
+const d=new Date();
+const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+let done=new Set();
+try{const v=JSON.parse(localStorage.getItem("dg-state")||"null");if(v&&v.day===key)done=new Set(v.done)}catch(e){}
+const save=()=>{try{localStorage.setItem("dg-state",JSON.stringify({day:key,done:[...done]}))}catch(e){}};
+const list=document.getElementById("list");
+list.innerHTML=S.map(([name,items])=>'<section><h2>'+name+'</h2><ol>'+items.map(([id,t,n,r])=>
+ '<li><button class="step" type="button" id="s-'+id+'" data-id="'+id+'" aria-pressed="false"><span class="box">'+tick+'</span><span><span class="t">'+t+'</span>'+(n?'<span class="n">'+n+'</span>':'')+'</span>'+(r?'<span class="rk">#'+r+'</span>':'<span></span>')+'</button></li>'
+).join('')+'</ol></section>').join('');
+const paint=()=>{
+ for(const id of ids){const b=document.getElementById("s-"+id);const on=done.has(id);b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)}
+ const k=ids.filter(i=>done.has(i)).length;
+ document.getElementById("count").textContent=k+" of "+ids.length+" done";
+ document.getElementById("fill").style.width=(k/ids.length*100)+"%";
+};
+list.addEventListener("click",e=>{const b=e.target.closest(".step");if(!b)return;const id=b.dataset.id;done.has(id)?done.delete(id):done.add(id);save();paint()});
+document.getElementById("reset").addEventListener("click",()=>{done.clear();save();paint()});
+document.getElementById("today").textContent=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+". Follow top to bottom, tap a step when it is done.";
+paint();
+}
+</script>
+</body>
+</html>
