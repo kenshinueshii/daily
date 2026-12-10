@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Daily Growth Routine</title>
-<meta name="claude:search" content="A daily routine checklist laid out like a page of lined notebook paper. Steps run from morning to night and can be ticked off one by one, with a progress bar and a reset for a new day. Ranked priorities are marked, and a short rule says what to drop first on a busy day. Also known as a daily schedule, habit checklist or routine planner.">
+<meta name="claude:search" content="A daily routine checklist laid out like a page of lined notebook paper. Steps run from morning to night and can be ticked off one by one, with a progress bar, a reset for a new day and optional sync of the ticks across devices through GitHub. Ranked priorities are marked, and a short rule says what to drop first on a busy day. Also known as a daily schedule, habit checklist or routine planner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -45,7 +45,36 @@ header p{margin:6px 0 0;color:var(--soft)}
 <div class="bar">
 <div class="meter" aria-hidden="true"><i id="fill"></i></div>
 <span class="count" id="count">0 of 0</span>
+<button class="reset" id="sync" type="button" aria-expanded="false">Sync: off</button>
 <button class="reset" id="reset" type="button">New day</button>
+</div>
+
+<style>
+.panel{margin:8px 0 0 18px;padding:16px;background:var(--panel);border:1px solid var(--rule);border-radius:14px}
+.panel[hidden]{display:none}
+.panel p{margin:0 0 10px;font-size:15px}
+.panel ol{list-style:decimal;padding-left:20px;margin:0 0 12px;font-size:15px}
+.panel a{color:var(--red)}
+.panel label{display:block;font-weight:800;margin-bottom:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row input{flex:1 1 220px;font:16px Nunito,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--soft);border-radius:10px;background:var(--bg);color:var(--ink)}
+.msg{margin-top:8px;font-size:15px;color:var(--soft)}
+</style>
+<div class="panel" id="panel" hidden>
+<p>Sync saves your ticks to <code>state.json</code> on the <code>state</code> branch of the GitHub repo, so every device shows the same list. Each device needs a token once:</p>
+<ol>
+<li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
+<li>Repository access: only <b>kenshinueshii/daily</b></li>
+<li>Permissions: <b>Contents</b> set to Read and write</li>
+<li>Generate, copy and paste it here</li>
+</ol>
+<label for="tok">GitHub token</label>
+<div class="row">
+<input id="tok" type="password" autocomplete="off" placeholder="github_pat_...">
+<button class="reset" id="tokSave" type="button">Save</button>
+<button class="reset" id="tokDel" type="button">Remove</button>
+</div>
+<div class="msg" id="msg">The token stays in this browser only.</div>
 </div>
 
 <style>
@@ -124,9 +153,69 @@ const tick='<svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" strok
 const ids=S.flatMap(s=>s[1].map(x=>x[0]));
 const d=new Date();
 const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-let done=new Set();
-try{const v=JSON.parse(localStorage.getItem("dg-state")||"null");if(v&&v.day===key)done=new Set(v.done)}catch(e){}
-const save=()=>{try{localStorage.setItem("dg-state",JSON.stringify({day:key,done:[...done]}))}catch(e){}};
+let done=new Set(),updated=0;
+try{const v=JSON.parse(localStorage.getItem("dg-state")||"null");if(v&&v.day===key){done=new Set(v.done);updated=v.updated||0}}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem("dg-state",JSON.stringify({day:key,done:[...done],updated}))}catch(e){}};
+
+/* GitHub sync: state.json on the "state" branch, so ticks never trigger a Pages rebuild */
+const API="https://api.github.com/repos/kenshinueshii/daily";
+const BR="state",FILE="state.json";
+const getTok=()=>{try{return localStorage.getItem("dg-token")||""}catch(e){return ""}};
+const syncBtn=document.getElementById("sync"),panel=document.getElementById("panel"),msg=document.getElementById("msg");
+const status=t=>{syncBtn.textContent="Sync: "+t};
+let sha=null,timer=null,busy=false,again=false;
+const gh=(path,opt={})=>fetch(API+path,{...opt,cache:"no-store",headers:{"Authorization":"Bearer "+getTok(),"Accept":"application/vnd.github+json",...(opt.body?{"Content-Type":"application/json"}:{})}});
+const ensureBranch=async()=>{
+ const r=await gh("/git/ref/heads/"+BR);if(r.ok)return;
+ const m=await gh("/git/ref/heads/main");if(!m.ok)throw new Error("main "+m.status);
+ const j=await m.json();
+ const c=await gh("/git/refs",{method:"POST",body:JSON.stringify({ref:"refs/heads/"+BR,sha:j.object.sha})});
+ if(!c.ok&&c.status!==422)throw new Error("branch "+c.status);
+};
+const pull=async()=>{
+ if(!getTok()){status("off");return}
+ status("loading");
+ try{
+  const r=await gh("/contents/"+FILE+"?ref="+BR);
+  if(r.status===404){sha=null;status("on");return}
+  if(!r.ok)throw new Error(r.status);
+  const j=await r.json();sha=j.sha;
+  const v=JSON.parse(atob(j.content.replace(/\n/g,"")));
+  if(v.day===key&&(v.updated||0)>updated){done=new Set(v.done);updated=v.updated;saveLocal();paint()}
+  else if(v.day===key&&(v.updated||0)<updated)push();
+  status("on");
+ }catch(e){status(navigator.onLine?"error":"offline")}
+};
+const push=async()=>{
+ if(!getTok())return;
+ if(busy){again=true;return}
+ busy=true;status("saving");
+ try{
+  await ensureBranch();
+  const body=()=>JSON.stringify({message:"Update ticks "+key,branch:BR,content:btoa(JSON.stringify({day:key,done:[...done],updated})),...(sha?{sha}:{})});
+  let r=await gh("/contents/"+FILE,{method:"PUT",body:body()});
+  if(r.status===409||r.status===422){
+   const g=await gh("/contents/"+FILE+"?ref="+BR);sha=g.ok?(await g.json()).sha:null;
+   r=await gh("/contents/"+FILE,{method:"PUT",body:body()});
+  }
+  if(!r.ok)throw new Error(r.status);
+  sha=(await r.json()).content.sha;status("on");
+ }catch(e){status(navigator.onLine?"error":"offline")}
+ busy=false;if(again){again=false;push()}
+};
+const save=()=>{updated=Date.now();saveLocal();clearTimeout(timer);timer=setTimeout(push,1200)};
+syncBtn.addEventListener("click",()=>{panel.hidden=!panel.hidden;syncBtn.setAttribute("aria-expanded",!panel.hidden)});
+document.getElementById("tokSave").addEventListener("click",async()=>{
+ const t=document.getElementById("tok").value.trim();if(!t){msg.textContent="Paste a token first.";return}
+ try{localStorage.setItem("dg-token",t)}catch(e){msg.textContent="This browser blocks storage, sync can't be saved here.";return}
+ document.getElementById("tok").value="";msg.textContent="Checking token...";
+ await pull();
+ msg.textContent=syncBtn.textContent==="Sync: on"?"Connected. Ticks now sync across devices.":"That didn't work. Check the token's repo and Contents permission.";
+ if(syncBtn.textContent==="Sync: on"&&updated)push();
+});
+document.getElementById("tokDel").addEventListener("click",()=>{try{localStorage.removeItem("dg-token")}catch(e){}status("off");msg.textContent="Token removed from this browser."});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pull()});
+window.addEventListener("online",pull);
 const list=document.getElementById("list");
 list.innerHTML=S.map(([name,items])=>'<section><h2>'+name+'</h2><ol>'+items.map(([id,t,n,r])=>
  '<li><button class="step" type="button" id="s-'+id+'" data-id="'+id+'" aria-pressed="false"><span class="box">'+tick+'</span><span><span class="t">'+t+'</span>'+(n?'<span class="n">'+n+'</span>':'')+'</span>'+(r?'<span class="rk">#'+r+'</span>':'<span></span>')+'</button></li>'
@@ -141,6 +230,8 @@ list.addEventListener("click",e=>{const b=e.target.closest(".step");if(!b)return
 document.getElementById("reset").addEventListener("click",()=>{done.clear();save();paint()});
 document.getElementById("today").textContent=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+". Follow top to bottom, tap a step when it is done.";
 paint();
+pull();
+document.addEventListener("visibilitychange",()=>{const n=new Date();if(document.visibilityState==="visible"&&n.getDate()!==d.getDate())location.reload()});
 }
 </script>
 </body>
