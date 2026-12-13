@@ -106,9 +106,8 @@ ol{list-style:none;margin:0;padding:0}
 <h2>Short on time?</h2>
 <p>Drop steps from the bottom of your ranking first:</p>
 <ol>
-<li>Family / Friends message (rank 6)</li>
-<li>Job (rank 5)</li>
-<li>YouTube / Videos (rank 4)</li>
+<li>Family / Friends message (rank 5)</li>
+<li>Job and YouTube (rank 4)</li>
 </ol>
 <p>Keep Chinese (1), Calisthenics (2) and Girlfriend time (3). On a busy day, shorten the Chinese sessions instead of skipping them.</p>
 <p>The percentages are shares of whatever time you give that activity today. Example: 100 minutes of Chinese means 20 characters, 60 reading (split 30 + 30), 20 listening.</p>
@@ -122,7 +121,8 @@ const S=[
   ["wake","Wake up, drink water, take creatine","Morning supplement"],
   ["teeth1","Brush teeth",""],
   ["bfast","Breakfast: prepare, eat, wash dishes",""],
-  ["zh1","Chinese: Characters","20% of today's Chinese time. Fresh brain first.",1],
+  ["jobyt","Job and YouTube","Look for jobs, look up jobs, plan videos, make videos",4],
+  ["zh1","Chinese: Characters","20% of today's Chinese time",1],
   ["zh2","Chinese: Reading, part 1","30% of today's Chinese time",1]
  ]],
  ["Midday",[
@@ -133,11 +133,7 @@ const S=[
  ]],
  ["Afternoon",[
   ["zh3","Chinese: Reading, part 2","The other 30%. Reading is now done.",1],
-  ["yt1","YouTube: Planning","50% of today's YouTube time",4],
-  ["yt2","YouTube: Doing","50%: film, edit or upload",4],
-  ["job1","Job: Look for jobs","50% of today's job time",5],
-  ["job2","Job: Look up jobs","50% of today's job time",5],
-  ["fam","Family / Friends","Think about someone or write them a message",6]
+  ["fam","Family / Friends","Think about someone or write them a message",5]
  ]],
  ["Evening",[
   ["clean","Clean apartment","Done before dinner so the evening stays free"],
